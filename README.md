@@ -17,15 +17,16 @@ I am a Ph.D. researcher at HUST, undertaking joint research training with Tsingh
 
 ## Selected Research
 
-My research connects two questions: **what evidence should remain available to a robot, and how should reasoning influence its actions?** SimpleMemVLA studies access to visual history; DeepThinkVLA studies the conditions under which explicit reasoning improves control.
-
-### [SimpleMemVLA](https://github.com/wadeKeith/SimpleMemVLA)
+### [SimpleMemVLA](https://github.com/OpenBMB/SimpleMemVLA)
 
 *A Simple but Effective Native-Video Memory for Vision-Language-Action Models*
 
-*First-author research · arXiv preprint, September 2026*
+[![Accepted at ICLR 2027](https://img.shields.io/badge/ICLR%202027-Accepted-15803d)](https://openreview.net/forum?id=xGJ6uaLtDn) &nbsp; **First author** · [arXiv](https://arxiv.org/abs/2609.05533) · [Code](https://github.com/OpenBMB/SimpleMemVLA) · [Models & data](https://github.com/OpenBMB/SimpleMemVLA#-data--checkpoints) · [Robot demos](https://github.com/OpenBMB/SimpleMemVLA#-real-robot-deployment)
 
-**The question.** A robot may need information that disappeared from view a minute ago: where an object was hidden, how many times a button was pressed, or which sequence it should repeat. Retrieval, compression, and recurrent memory introduce intermediate representations that can discard evidence before a future decision reveals its importance. Can a pretrained video-language model use visual context itself as memory?
+**Which mat did the block come from?** All four mats look identical once the robot lifts the block. SimpleMemVLA uses timestamped video as memory. In **28 of 40** autonomous trials, a real dual-arm robot returned the block to its original mat.
+
+<details>
+<summary>Method, benchmarks, and real-robot results</summary>
 
 **The approach.** SimpleMemVLA supplies a bounded, low-rate history through the backbone's native timestamped-video interface, without a dedicated memory module. At each decision, the backbone generates a short subtask description. That answer span's contextual hidden states, fused with token embeddings, form the history-to-action interface; a flow-matching action expert also receives proprioception and predicts a continuous action chunk. Shared-prefix prefilling reuses history computation while the current chunk executes, reducing the latency of the next decision.
 
@@ -40,25 +41,27 @@ My research connects two questions: **what evidence should remain available to a
 
 **Why it matters.** The work shifts evidence selection toward decision time: sampled observations remain available for native attention to query when their relevance becomes clear.
 
-<details>
-<summary>Controlled comparisons, efficiency, and scope</summary>
+**Controlled comparisons and efficiency**
 
 - With the backbone, data, supervision, action head, and optimization held fixed on RoboMME, retrieval, compression, and recurrent-state variants achieve 31.5%, 22.6%, and 20.6%, respectively, versus 88.3% for native video history.
 - General-control results are 97.5% on LIBERO and 78.4% zero-shot on LIBERO-Plus. These are separate evaluations, not additional memory benchmarks.
 - On one H100 in BF16 at batch size 1, shared-prefix streaming reduces decision latency with 60 seconds of history from 1.02 s to 0.68 s.
-- RMBench's 94.0% excludes Place-Mat, which lacks a comparable public baseline; the published baselines use task-specific specialists. Results here are author-reported closed-loop simulation results, not a completed real-robot validation.
+- RMBench's 94.0% excludes Place-Mat, which lacks a comparable public baseline. The published baselines use task-specific specialists.
+
+**Real-robot results.** After fine-tuning on demonstrations, the dual-arm robot succeeded in **35/60** autonomous trials on Cover Blocks and **28/40** on Put Back Block, with 10 trials per starting layout.
 
 </details>
-
-[Paper](https://arxiv.org/abs/2609.05533) · [Code](https://github.com/wadeKeith/SimpleMemVLA) · [Models & data](https://github.com/wadeKeith/SimpleMemVLA#-data--checkpoints)
 
 ### [DeepThinkVLA](https://github.com/OpenBMB/DeepThinkVLA)
 
 *Enhancing Reasoning Capability of Vision-Language-Action Models*
 
-*First-author research*
+[![Accepted at COLM 2026](https://img.shields.io/badge/COLM%202026-Accepted-15803d)](https://proceedings.colm.cc/paper_files/paper/2026/hash/9154c470923943f6268a7a9f961f8d66-Abstract-Conference.html) &nbsp; **First author** · [arXiv](https://arxiv.org/abs/2511.15669) · [Code](https://github.com/OpenBMB/DeepThinkVLA) · [Models & data](https://huggingface.co/collections/yinchenghust/deepthinkvla)
 
-**The question.** Does chain-of-thought (CoT) actually improve a robot's decisions, or merely produce plausible explanations and extra latency? DeepThinkVLA separates two requirements: language and actions need suitable decoding mechanisms, and the reasoning-action chain needs to be aligned with task outcomes.
+**When does reasoning help a robot act?** DeepThinkVLA generates a chain of thought (CoT) before predicting actions in parallel. In our LIBERO simulation with altered joint limits, the RL-trained policy succeeded in **72.6%** of trials. Masking its reasoning reduced success to **68.8%**.
+
+<details>
+<summary>Method, benchmarks, and reasoning ablations</summary>
 
 **The approach.** A hybrid-attention decoder generates natural-language reasoning autoregressively, then switches to bidirectional attention for parallel action-chunk prediction. Actions can attend to the preceding reasoning without being forced through the same sequential decoding process. Training starts with supervised fine-tuning on embodied CoT annotations, followed by online GRPO with sparse task-success rewards, a small format reward, and KL regularization. SFT supplies the initial behavior; RL optimizes the reasoning-action chain against outcomes rather than rewarding intermediate reasoning semantics directly.
 
@@ -72,8 +75,7 @@ My research connects two questions: **what evidence should remain available to a
 
 **Why it matters.** The central result is conditional: adding reasoning text is not enough. The decoding design and outcome-based training must make that reasoning useful to control, especially when execution conditions change.
 
-<details>
-<summary>What the ablations establish—and what they do not</summary>
+**Reasoning ablations and real-robot evaluation**
 
 - On LIBERO-Plus, the RL-aligned checkpoint scores 79.1% versus 79.0% for SFT-only. This checks preservation of perception/instruction-side robustness; the dynamics-shift study below tests the action relevance of reasoning.
 - Naively adding CoT to a fully autoregressive decoder reduces success from 85.5% to 81.3% and increases latency to 4.0× in the decoding ablation.
@@ -82,8 +84,6 @@ My research connects two questions: **what evidence should remain available to a
 - The real-robot study is preliminary: three AGILEX ALOHA tasks, 20 trials each, using SFT-only policies. It does not validate the full online-RL pipeline on physical robots.
 
 </details>
-
-[Paper](https://arxiv.org/abs/2511.15669) · [Code](https://github.com/OpenBMB/DeepThinkVLA) · [Models & data](https://huggingface.co/collections/yinchenghust/deepthinkvla)
 
 ## Public Contributions
 
